@@ -1,0 +1,31 @@
+name: Provider Versioning & Lockfile Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify_versions:
+    name: Validate Constraints & Lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.14.7'
+      - name: Check Bash & PowerShell Policy Scripts
+        shell: pwsh
+        run: |
+          ./scripts/Validate-ProviderVersions.ps1 -VersionsFile ./terraform/versions.tf -LockFile ./terraform/.terraform.lock.hcl
+      - name: Terraform Format, Init & Validate
+        run: |
+          bash -n scripts/update-lockfile.sh
+          terraform -chdir=terraform fmt -check
+          terraform -chdir=terraform init -backend=false
+          terraform -chdir=terraform validate

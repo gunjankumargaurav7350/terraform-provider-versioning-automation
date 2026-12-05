@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["terraform", "github-actions"],
+  "terraform": {
+    "fileMatch": ["(^|/)terraform/.*\\.tf$"]
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["terraform"],
+      "groupName": "terraform-providers",
+      "automerge": true,
+      "matchUpdateTypes": ["minor", "patch"]
+    }
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"]
+  }
+}
