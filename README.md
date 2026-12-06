@@ -44,17 +44,54 @@ flowchart LR
     LOCK --> VAL["terraform fmt -check -recursive & validate"]
 ```
 
-## Running Locally
+## Step-by-Step Execution Guide
 
-```powershell
-# Run the provider constraint & lockfile policy check
-./scripts/Validate-ProviderVersions.ps1
+### Prerequisites
+- **Terraform** matching [.terraform-version](./.terraform-version)
+- **PowerShell** `7+` / `5.1` (or **Bash** `4+`)
+- **Azure CLI** (`az`) if applying infrastructure live
 
-# Refresh cross-platform provider hashes after bumping versions.tf
-bash ./scripts/update-lockfile.sh ./terraform
-```
+### Execution Steps
 
-> **Note:** Always run `terraform providers lock -platform=linux_amd64 -platform=windows_amd64` when updating `versions.tf` on Windows so Linux CI runners do not fail with missing `h1:` checksum errors.
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/gunjankumargaurav7350/terraform-provider-versioning-automation.git
+   cd terraform-provider-versioning-automation
+   ```
+
+2. **Inspect pinned provider constraints & Dependabot/Renovate rules**
+   - Review [terraform/versions.tf](./terraform/versions.tf) for pessimistic constraints (`~> 4.0`, `~> 3.6`).
+   - Review [.github/dependabot.yml](./.github/dependabot.yml) and [renovate.json](./renovate.json).
+
+3. **Validate formatting, Parent/Child modules, and version constraints**
+   ```powershell
+   terraform -chdir=terraform fmt -check -recursive
+   terraform -chdir=terraform init -backend=false
+   terraform -chdir=terraform validate
+   ./scripts/Validate-ProviderVersions.ps1 -VersionsFile "./terraform/versions.tf" -LockFile "./terraform/.terraform.lock.hcl"
+   ```
+
+4. **Refresh multi-platform checksums in `.terraform.lock.hcl`**
+   Whenever updating a provider constraint:
+   ```bash
+   terraform -chdir=terraform providers lock -platform=linux_amd64 -platform=windows_amd64
+   ```
+   *(Or on Linux/macOS: `bash scripts/update-lockfile.sh`)*
+
+5. **Deploy sample Parent/Child stack to Azure (optional Live apply)**
+   ```bash
+   az login
+   terraform -chdir=terraform plan -out=tfplan
+   terraform -chdir=terraform apply tfplan
+   ```
+
+6. **Run in CI/CD**
+   - [.github/workflows/provider-versioning.yml](./.github/workflows/provider-versioning.yml) validates constraints and multi-OS hashes on every Dependabot/Renovate PR; [azure-pipelines.yml](./azure-pipelines.yml) mirrors this check in Azure DevOps.
+
+7. **Teardown (if applied)**
+   ```bash
+   terraform -chdir=terraform destroy
+   ```
 
 ### Module Layout
 
