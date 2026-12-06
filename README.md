@@ -22,7 +22,9 @@ Without lockfiles and upper-bound constraints, a `terraform init` on Monday can 
 │   ├── Validate-ProviderVersions.ps1
 │   └── update-lockfile.sh
 └── terraform/
-    ├── .terraform.lock.hcl
+    ├── modules/              # Child modules (called via for_each + map)
+    │   ├── resource_group/
+    │   └── storage_account/
     ├── main.tf
     ├── outputs.tf
     ├── variables.tf
@@ -39,7 +41,7 @@ flowchart LR
     BOT --> PR["Version Bump Pull Request"]
     PR --> GATE["Validate-ProviderVersions.ps1"]
     GATE --> LOCK["Verify linux_amd64 & windows_amd64 hashes"]
-    LOCK --> VAL["terraform fmt -check & validate"]
+    LOCK --> VAL["terraform fmt -check -recursive & validate"]
 ```
 
 ## Running Locally
@@ -53,6 +55,10 @@ bash ./scripts/update-lockfile.sh ./terraform
 ```
 
 > **Note:** Always run `terraform providers lock -platform=linux_amd64 -platform=windows_amd64` when updating `versions.tf` on Windows so Linux CI runners do not fail with missing `h1:` checksum errors.
+
+### Module Layout
+
+`terraform/` acts as the **Parent module**, wiring `map(object(...))` inputs via `for_each` to child modules under `terraform/modules/` (`resource_group`, `storage_account`).
 
 ## Design Docs
 - [High-Level Design (HLD)](./docs/HLD.md)

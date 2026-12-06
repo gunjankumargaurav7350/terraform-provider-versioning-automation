@@ -1,15 +1,20 @@
-resource "random_string" "suffix" {
-  length  = 6
-  special = false
-  upper   = false
+module "resource_groups" {
+  source   = "./modules/resource_group"
+  for_each = var.resource_groups
+
+  name     = each.key
+  location = coalesce(each.value.location, var.location)
+  tags     = each.value.tags
 }
 
-resource "azurerm_resource_group" "this" {
-  name     = "rg-provider-ver-${var.environment}-${random_string.suffix.result}"
-  location = var.location
+module "storage_accounts" {
+  source   = "./modules/storage_account"
+  for_each = var.storage_accounts
 
-  tags = {
-    Environment = var.environment
-    ManagedBy   = "Terraform"
-  }
+  name                = each.key
+  resource_group_name = module.resource_groups[each.value.resource_group_key].name
+  location            = module.resource_groups[each.value.resource_group_key].location
+  replication_type    = each.value.replication_type
+  container_names     = each.value.container_names
+  tags                = { Environment = "prod", ManagedBy = "Terraform" }
 }

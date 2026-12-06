@@ -13,7 +13,7 @@ stages:
           - pwsh: ./scripts/Validate-ProviderVersions.ps1
             displayName: Enforce Provider Version Policy
           - script: |
-              terraform -chdir=terraform fmt -check
+              terraform -chdir=terraform fmt -check -recursive
               terraform -chdir=terraform init -backend=false
               terraform -chdir=terraform validate
             displayName: Terraform Validate

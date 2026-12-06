@@ -26,6 +26,6 @@ jobs:
       - name: Terraform Format, Init & Validate
         run: |
           bash -n scripts/update-lockfile.sh
-          terraform -chdir=terraform fmt -check
+          terraform -chdir=terraform fmt -check -recursive
           terraform -chdir=terraform init -backend=false
           terraform -chdir=terraform validate
